@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xalsdkn Studio Premium</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #f65287;
+            --film-black: #121212;
+            --glass: rgba(255, 255, 255, 0.95);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #fce4ec 0%, #e3f2fd 100%);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; padding: 20px; color: #333;
+        }
+
+        .app-container {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            width: 100%; max-width: 1200px; padding: 30px;
+            border-radius: 40px; box-shadow: 0 40px 100px rgba(0,0,0,0.1);
+            display: grid; 
+            grid-template-columns: 1fr 0.8fr 1fr; /* Tiga kolom: Kamera | Kontrol | Hasil */
+            gap: 25px;
+            align-items: start;
+        }
+
+        @media (max-width: 1100px) {
+            .app-container { grid-template-columns: 1.2fr 1fr; }
+            .result-section { grid-column: span 2; display: flex; justify-content: center; }
+        }
+
+        @media (max-width: 768px) {
+            .app-container { grid-template-columns: 1fr; gap: 30px; }
+            .visual-section { order: 1; }
+            .control-section { order: 2; }
+            .result-section { order: 3; grid-column: span 1; }
+            #countdown { font-size: 80px !important; }
+        }
+
+        /* Seksi Kamera */
+        .visual-section { position: relative; width: 100%; }
+        .viewport {
+            position: relative; width: 100%; aspect-ratio: 1;
+            background: #000; border-radius: 25px; overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        #video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        
+        #countdown {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.2); color: white;
+            display: none; justify-content: center; align-items: center;
+            font-size: 100px; font-weight: 800; z-index: 10;
+        }
+
+        /* Seksi Kontrol */
+        .header h1 { font-size: 24px; color: var(--accent); margin: 0; font-weight: 700; }
+        .header p { font-size: 12px; color: #777; margin-bottom: 20px; }
+
+        .label { font-size: 11px; font-weight: 700; margin: 15px 0 8px; display: block; color: #555; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+        .chip {
+            padding: 8px 12px; border-radius: 10px; border: 2px solid #eee;
+            background: white; cursor: pointer; font-size: 11px; font-weight: 600; transition: 0.2s;
+        }
+        .chip.active { border-color: var(--accent); background: var(--accent); color: white; }
+
+        .action-btns { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        #btn-start {
+            background: var(--accent); color: white; border: none;
+            padding: 16px; border-radius: 15px; font-weight: 700; font-size: 14px;
+            cursor: pointer; box-shadow: 0 8px 20px rgba(246, 82, 135, 0.2);
+        }
+        #btn-start:disabled { background: #ccc; box-shadow: none; }
+        
+        .upload-label {
+            background: white; border: 2px solid #eee; padding: 12px;
+            border-radius: 15px; cursor: pointer; font-size: 12px; font-weight: 600; text-align: center;
+        }
+
+        /* Seksi Hasil (Samping Kamera) */
+        .result-section { 
+            display: flex; flex-direction: column; align-items: center; 
+            min-height: 200px;
+        }
+        #result-area { display: none; text-align: center; width: 100%; animation: fadeIn 0.5s; }
+        #strip-img {
+            width: 100%; max-width: 180px; border: 2px solid #333; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+        }
+        .dl-btn {
+            background: var(--film-black); color: white; padding: 10px 20px;
+            border-radius: 12px; margin-top: 15px; text-decoration: none; 
+            font-size: 13px; font-weight: 600; display: inline-block;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        canvas { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="visual-section">
+        <span class="label">Live View</span>
+        <div class="viewport">
+            <video id="video" autoplay playsinline></video>
+            <div id="countdown"></div>
+        </div>
+    </div>
+
+    <div class="control-section">
+        <div class="header">
+            <h1>Xalsdkn Studio.</h1>
+            <p>Premium Photobooth Experience</p>
+        </div>
+
+        <span class="label">Set Foto</span>
+        <div class="chip-group" id="count-group">
+            <div class="chip" data-count="2">2 Foto</div>
+            <div class="chip active" data-count="4">4 Foto</div>
+        </div>
+
+        <span class="label">Pilih Filter Premium</span>
+        <div class="chip-group" id="filter-group">
+            <div class="chip active" data-filter="brightness(1.1) sepia(15%) contrast(95%)">✨ Warm</div>
+            <div class="chip" data-filter="saturate(70%) brightness(105%) contrast(105%)">❄️ Cool</div>
+            <div class="chip" data-filter="grayscale(100%) contrast(125%)">🎬 Noir</div>
+            <div class="chip" data-filter="sepia(30%) saturate(140%) hue-rotate(-10deg)">🌸 Rosy</div>
+            <div class="chip" data-filter="none">Normal</div>
+        </div>
+
+        <span class="label">Jeda</span>
+        <div class="chip-group" id="timer-group">
+            <div class="chip active" data-time="3">3 Detik</div>
+            <div class="chip" data-time="5">5 Detik</div>
+        </div>
+
+        <div class="action-btns">
+            <button id="btn-start">📸 Mulai</button>
+            <label for="upload-input" class="upload-label">📂 Upload</label>
+            <input type="file" id="upload-input" accept="image/*" multiple style="display:none;">
+        </div>
+    </div>
+
+    <div class="result-section">
+        <div id="result-area">
+            <span class="label">Hasil Terakhir</span>
+            <img id="strip-img" src="">
+            <br>
+            <a id="dl-link" download="xalsdkn-strip.png" class="dl-btn">📥 Save Photo</a>
+        </div>
+    </div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const btnStart = document.getElementById('btn-start');
+    const uploadInput = document.getElementById('upload-input');
+    const countdownEl = document.getElementById('countdown');
+    const stripImg = document.getElementById('strip-img');
+    const resultArea = document.getElementById('result-area');
+    const dlLink = document.getElementById('dl-link');
+
+    let capturedPhotos = [];
+    let selectedTimer = 3;
+    let photoCount = 4;
+    let selectedFilter = 'brightness(1.1) sepia(15%) contrast(95%)';
+
+    navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: "user", aspectRatio: 1 }, 
+        audio: false 
+    }).then(s => { video.srcObject = s; video.style.filter = selectedFilter; });
+
+    function syncChips(groupId, callback) {
+        document.getElementById(groupId).onclick = (e) => {
+            if(e.target.classList.contains('chip')) {
+                document.querySelectorAll(`#${groupId} .chip`).forEach(c => c.classList.remove('active'));
+                e.target.classList.add('active');
+                callback(e.target.dataset);
+            }
+        };
+    }
+
+    syncChips('count-group', (data) => photoCount = parseInt(data.count));
+    syncChips('filter-group', (data) => {
+        selectedFilter = data.filter;
+        video.style.filter = selectedFilter === 'none' ? 'none' : selectedFilter;
+    });
+    syncChips('timer-group', (data) => selectedTimer = parseInt(data.time));
+
+    btnStart.onclick = async () => {
+        capturedPhotos = [];
+        btnStart.disabled = true;
+        resultArea.style.display = 'none';
+
+        for (let i = 0; i < photoCount; i++) {
+            await runCountdown(selectedTimer);
+            captureFrame();
+        }
+
+        renderFinalFilm();
+        btnStart.disabled = false;
+    };
+
+    function runCountdown(s) {
+        return new Promise(res => {
+            let c = s;
+            countdownEl.style.display = 'flex';
+            countdownEl.innerText = c;
+            let int = setInterval(() => {
+                c--;
+                if(c > 0) countdownEl.innerText = c;
+                else { clearInterval(int); countdownEl.style.display = 'none'; res(); }
+            }, 1000);
+        });
+    }
+
+    function captureFrame() {
+        const tmp = document.createElement('canvas');
+        tmp.width = 800; tmp.height = 800;
+        const tCtx = tmp.getContext('2d');
+        tCtx.filter = selectedFilter;
+        tCtx.translate(800, 0); tCtx.scale(-1, 1);
+        tCtx.drawImage(video, 0, 0, 800, 800);
+        capturedPhotos.push(tmp.toDataURL('image/png'));
+        document.body.style.background = "white";
+        setTimeout(() => document.body.style.background = "", 80);
+    }
+
+    uploadInput.onchange = (e) => {
+        const files = Array.from(e.target.files).slice(0, photoCount);
+        if(files.length < photoCount) return alert(`Pilih ${photoCount} foto!`);
+        capturedPhotos = [];
+        let loaded = 0;
+        files.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.src = ev.target.result;
+                img.onload = () => {
+                    const tmp = document.createElement('canvas');
+                    tmp.width = 800; tmp.height = 800;
+                    const tCtx = tmp.getContext('2d');
+                    tCtx.filter = selectedFilter;
+                    tCtx.drawImage(img, 0, 0, 800, 800);
+                    capturedPhotos.push(tmp.toDataURL());
+                    loaded++;
+                    if(loaded === photoCount) renderFinalFilm();
+                };
+            };
+            reader.readAsDataURL(file);
+        });
+    };
+
+    function renderFinalFilm() {
+        const w = 800, h = 800, pad = 50, side = 120, top = 80, foot = 200;
+        canvas.width = w + (side * 2);
+        canvas.height = (h * photoCount) + (pad * (photoCount - 1)) + (top * 2) + foot;
+
+        ctx.fillStyle = "#121212";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Perforasi Film
+        ctx.fillStyle = "#e0e0e0";
+        for (let y = 30; y < canvas.height - 50; y += 65) {
+            ctx.fillRect(side/2 - 18, y, 36, 28);
+            ctx.fillRect(canvas.width - side/2 - 18, y, 36, 28);
+        }
+
+        let done = 0;
+        capturedPhotos.forEach((src, i) => {
+            const img = new Image();
+            img.src = src;
+            img.onload = () => {
+                ctx.drawImage(img, side, top + (i * (h + pad)), w, h);
+                done++;
+                if(done === photoCount) {
+                    ctx.fillStyle = "#eee";
+                    ctx.font = "bold 40px 'Courier Prime'";
+                    ctx.textAlign = "center";
+                    ctx.fillText("A. STUDIO", canvas.width/2, canvas.height - 110);
+                    
+                    ctx.font = "24px 'Courier Prime'";
+                    ctx.fillStyle = "#777";
+                    ctx.fillText("2026 • PHOTO STRIP", canvas.width/2, canvas.height - 60);
+                    
+                    const finalImg = canvas.toDataURL('image/png');
+                    stripImg.src = finalImg;
+                    dlLink.href = finalImg;
+                    resultArea.style.display = 'block';
+                    
+                    // Auto-scroll di HP
+                    if(window.innerWidth < 768) {
+                        setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 300);
+                    }
+                }
+            };
+        });
+    }
+</script>
+</body>
+</html>
